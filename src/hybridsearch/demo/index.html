@@ -161,13 +161,20 @@ function inspect(docId) {
   a.append(el("h4", {}, "Abstract"), el("div", {class:"abstract"}, doc.text + (doc.text.length >= 700 ? "…" : "")));
 }
 
-async function run(q) {
+async function run(q, doc) {
   document.getElementById("q").value = q;
   const r = await fetch("/api/search?k=10&q=" + encodeURIComponent(q));
-  data = await r.json(); selected = null; render();
-  document.getElementById("insp").replaceChildren(el("div", {class:"empty"},
+  data = await r.json(); selected = null;
+  const url = new URL(location); url.searchParams.set("q", q); url.searchParams.delete("doc");
+  if (doc && data.docs[doc]) { selected = doc; url.searchParams.set("doc", doc); }
+  history.replaceState(null, "", url);
+  render();
+  if (selected) inspect(selected);
+  else document.getElementById("insp").replaceChildren(el("div", {class:"empty"},
     `Analysed query terms: ${data.analysed_terms.join(", ") || "(none)"}. Click a result to inspect it.`));
 }
+// Deep links: /?q=<query>&doc=<doc_id>
+{ const p = new URLSearchParams(location.search); if (p.get("q")) run(p.get("q"), p.get("doc")); }
 document.getElementById("f").onsubmit = e => { e.preventDefault(); const q = document.getElementById("q").value.trim(); if (q) run(q); };
 fetch("/api/examples").then(r => r.json()).then(ex => {
   const box = document.getElementById("ex");
