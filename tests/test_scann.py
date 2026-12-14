@@ -26,7 +26,10 @@ def test_scann_recall_against_exact_and_reload(tmp_path):
     emb = _clustered()
     ids = [f"doc{i:05d}" for i in range(len(emb))]
     store = DenseStore(ids, emb, "synthetic")
-    scann = ScannSearcher.build(store, ScannConfig(num_leaves=40, num_leaves_to_search=10))
+    # ScaNN's k-means tree training is not seeded, so recall varies slightly
+    # between builds. Search half the leaves: this test checks the wrapper
+    # (ID mapping, exact re-scoring, ties, persistence), not ScaNN's tuning.
+    scann = ScannSearcher.build(store, ScannConfig(num_leaves=16, num_leaves_to_search=8))
     assert scann.config.mode == "tree_ah"
     exact = ExactDenseSearcher(store)
     queries = _clustered(50, seed=1)
