@@ -58,3 +58,19 @@ def test_scann_tiny_corpus_clamps_config():
     assert s.config.mode == "brute_force"
     ids, _ = s.search(emb[0], 10)
     assert len(ids) == 5
+
+
+def test_scann_reload_from_relative_and_moved_directory(tmp_path, monkeypatch):
+    """Regression: ScaNN stored cwd-relative asset paths and failed to reload."""
+    import shutil
+
+    emb = _clustered(1500, d=16)
+    store = DenseStore([f"d{i:05d}" for i in range(1500)], emb, "synthetic")
+    built = ScannSearcher.build(store, ScannConfig(num_leaves=16, num_leaves_to_search=8))
+    monkeypatch.chdir(tmp_path)
+    built.save("indexes/x/scann")  # relative path, as the CLI receives it
+    assert "indexes/x/scann" not in (tmp_path / "indexes/x/scann/scann_assets.pbtxt").read_text()
+    a = ScannSearcher.load("indexes/x/scann", store)
+    shutil.move("indexes", "moved")
+    b = ScannSearcher.load("moved/x/scann", store)
+    assert list(a.search(emb[0], 10)[0]) == list(b.search(emb[0], 10)[0])

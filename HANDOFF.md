@@ -1,27 +1,33 @@
 # HANDOFF
 
-_Last updated: 2026-12-14 — milestone 1 (BM25 core)_
+_Last updated: 2026-12-14 — demo done; waiting on Linux benchmark run_
 
-## What works (verified)
-- From-scratch tokenizer (`analysis.py`), CSR-style inverted index + BM25 (`bm25.py`), deterministic top-k (`ranking.py`), JSONL corpus loader with ID validation (`corpus.py`).
-- `pytest tests/test_bm25.py` → 11 passed on Windows 11 / Python 3.13 (hand-calculated BM25 fixture, empty inputs, deterministic ties, save/reload, tamper detection).
+## What works (verified by running it)
+| Area | Evidence |
+|---|---|
+| BM25 inverted index (from scratch) | hand-calculated fixture test; SciFact test nDCG@10 0.6638 (BEIR's published BM25: 0.665) |
+| Dense retrieval, exact | MiniLM-L6 pinned @1110a24; SciFact test nDCG@10 0.6451 (MTEB reports ≈0.645) |
+| ScaNN backend | imports, builds, matches exact on synthetic data in Linux CI (`tests/test_scann.py`) |
+| RRF fusion + LambdaMART | Windows test run: hybrid 0.7103, + reranker 0.7411 nDCG@10 |
+| CLI | build / query / tune / train-reranker / evaluate / serve all exercised |
+| Demo | `hybridsearch serve`; screenshots in `docs/` captured from the running server |
+| CI | `ci.yml` green on ubuntu-latest (incl. ScaNN tests) and windows-latest at `c3045a8` |
 
-## Unfinished
-- Dense retrieval (exact + ScaNN), RRF fusion, LambdaMART reranker, CLI, SciFact benchmark, demo, CI, README.
+## Unfinished / in progress
+- Linux benchmark workflow (all 7 systems incl. ScaNN + synthetic ANN scaling) running; results not yet committed.
+- README (final), public visibility switch.
 
-## Environment notes
-- Dev machine: Windows 11, AMD Ryzen 7 7840HS (8C/16T), 15.2 GB RAM, Python 3.13.
-- No WSL2 or Docker installed. ScaNN publishes Linux-only wheels, so ScaNN code paths will be run on a Linux GitHub Actions runner.
+## Known issues
+- ScaNN tree training is not seeded: neighbour recall varies between builds (seen 0.82 vs ≥0.9 on the same synthetic test). Test was made robust; the benchmark reports one build.
+- ScaNN cannot run on native Windows (no wheels); no WSL2/Docker on the dev machine.
 
 ## Last commands run
 ```
-python -m pip install -e .
-python -m pytest tests/test_bm25.py      # 11 passed
-ruff check src tests
+hybridsearch tune --index-dir indexes/scifact --dataset-dir data/scifact --backend exact --out results/windows-local/tuning.json
+hybridsearch train-reranker --index-dir indexes/scifact --dataset-dir data/scifact --backend exact --out results/windows-local/reranker-exact.json
+hybridsearch evaluate --index-dir indexes/scifact --dataset-dir data/scifact --split test --systems bm25,dense-exact,hybrid-exact,rerank-exact --out-dir results/windows-local/test
+gh workflow run benchmark.yml   # run 49347693557
 ```
 
-## Failing tests / benchmark gaps
-- None failing. No benchmark run yet.
-
 ## Exact next step
-Implement `dense.py` (pinned MiniLM encoder, exact dense index, ScaNN index with manifest compatibility checks) and its offline tests.
+Download the `benchmark-results` artifact from run 49347693557 into `results/linux-ci/`, write the README table from it, scan history, then make the repo public.

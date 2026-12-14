@@ -270,9 +270,10 @@ class ScannSearcher:
         return ids[order], exact[order]
 
     def save(self, directory: str | Path) -> None:
-        d = Path(directory)
+        d = Path(directory).resolve()
         d.mkdir(parents=True, exist_ok=True)
         self.searcher.serialize(str(d))
+        _make_assets_relocatable(d)
         meta = {
             "kind": "scann",
             "format_version": FORMAT_VERSION,
@@ -291,8 +292,23 @@ class ScannSearcher:
         if meta["encoder"] != store.encoder_name:
             raise ValueError(f"{d}: ScaNN index encoder {meta['encoder']!r} != dense store")
         scann = _import_scann()
-        searcher = scann.scann_ops_pybind.load_searcher(str(d))
+        searcher = scann.scann_ops_pybind.load_searcher(str(d.resolve()))
         return cls(store, searcher, ScannConfig(**meta["config"]))
+
+
+def _make_assets_relocatable(d: Path) -> None:
+    """ScaNN records each asset's path as given to ``serialize`` and prefixes the
+    artifacts directory again in ``load_searcher``, so a relative index dir
+    fails to reload ("indexes/x/scann/indexes/x/scann/..."). Store bare file
+    names instead: loading then resolves them inside whatever directory the
+    index lives in, which also makes the index safe to move."""
+    assets = d / "scann_assets.pbtxt"
+    if not assets.exists():
+        return
+    text = assets.read_text(encoding="utf-8")
+    for prefix in {str(d) + "/", str(d) + "\\", d.as_posix() + "/"}:
+        text = text.replace(prefix, "")
+    assets.write_text(text, encoding="utf-8")
 
 
 def build_dense_store(
