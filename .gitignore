@@ -32,3 +32,6 @@ huggingface/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local tool config
+.claude/

@@ -27,6 +27,7 @@ def test_scann_recall_against_exact_and_reload(tmp_path):
     ids = [f"doc{i:05d}" for i in range(len(emb))]
     store = DenseStore(ids, emb, "synthetic")
     scann = ScannSearcher.build(store, ScannConfig(num_leaves=40, num_leaves_to_search=10))
+    assert scann.config.mode == "tree_ah"
     exact = ExactDenseSearcher(store)
     queries = _clustered(50, seed=1)
     recalls = []
@@ -50,7 +51,7 @@ def test_scann_recall_against_exact_and_reload(tmp_path):
 def test_scann_tiny_corpus_clamps_config():
     emb = _clustered(5, d=8)
     store = DenseStore([f"d{i}" for i in range(5)], emb, "synthetic")
-    s = ScannSearcher.build(store)  # default 64 leaves clamped to 5
-    assert s.config.num_leaves == 5
+    s = ScannSearcher.build(store)  # too small for tree + AH
+    assert s.config.mode == "brute_force"
     ids, _ = s.search(emb[0], 10)
     assert len(ids) == 5

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Passage Search — demo</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e0;
+          --bm25:#2f6fdb; --dense:#c2410c; --hybrid:#7c3aed; --rerank:#047857; --sel:#fff6d6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 24px 8px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; }
+  form { display:flex; gap:8px; margin:12px 0 8px; }
+  input[type=text] { flex:1; padding:9px 12px; font-size:15px; border:1px solid var(--line); border-radius:8px; }
+  button { padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; font-size:13px; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .examples { display:flex; gap:8px; flex-wrap:wrap; }
+  .examples button span { color:var(--muted); }
+  main { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)) 380px; gap:12px; padding:8px 24px 24px; }
+  .col { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .col h2 { font-size:13px; margin:0; padding:9px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  .col h2 small { color:var(--muted); font-weight:400; }
+  .col[data-mode=bm25] h2 { border-top:3px solid var(--bm25); }
+  .col[data-mode=dense] h2 { border-top:3px solid var(--dense); }
+  .col[data-mode=hybrid] h2 { border-top:3px solid var(--hybrid); }
+  .col[data-mode=rerank] h2 { border-top:3px solid var(--rerank); }
+  ol { list-style:none; margin:0; padding:0; }
+  li { padding:7px 12px; border-bottom:1px solid var(--line); cursor:pointer; display:grid; grid-template-columns:22px 1fr auto; gap:6px; }
+  li:hover { background:#fafaf8; }
+  li.sel { background:var(--sel); }
+  li .r { color:var(--muted); font-variant-numeric:tabular-nums; }
+  li .t { overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  li .id { color:var(--muted); font-size:11px; }
+  .mv { font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .up { color:#047857; } .down { color:#b91c1c; } .new { color:#7c3aed; } .same { color:var(--muted); }
+  aside { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; align-self:start; position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; }
+  aside h3 { font-size:14px; margin:0 0 6px; }
+  aside h4 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:14px 0 6px; }
+  table { border-collapse:collapse; width:100%; font-size:12px; font-variant-numeric:tabular-nums; }
+  td, th { padding:3px 4px; border-bottom:1px solid var(--line); text-align:right; }
+  td:first-child, th:first-child { text-align:left; }
+  .bar { display:inline-block; height:8px; vertical-align:middle; border-radius:2px; }
+  .why { background:#f3f3ef; border-radius:8px; padding:8px 10px; font-size:13px; }
+  .abstract { color:#3a3a3c; font-size:12px; max-height:140px; overflow:auto; }
+  .note { color:var(--muted); font-size:12px; margin-top:4px; min-height:16px; }
+  .empty { padding:12px; color:var(--muted); }
+  @media (max-width: 1300px) { main { grid-template-columns: repeat(2, minmax(0,1fr)); } aside { grid-column: 1 / -1; position:static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hybrid Passage Search</h1>
+  <div class="sub">BEIR SciFact (5,183 abstracts) · BM25 (from scratch) · all-MiniLM-L6-v2 dense · reciprocal rank fusion · LambdaMART reranker. Click any result to see why it ranks where it does.</div>
+  <form id="f"><input id="q" type="text" placeholder="Type a scientific claim…" autocomplete="off"><button class="primary">Search</button></form>
+  <div class="examples" id="ex"></div>
+  <div class="note" id="note"></div>
+</header>
+<main>
+  <section class="col" data-mode="bm25"><h2>BM25 <small></small></h2><ol></ol></section>
+  <section class="col" data-mode="dense"><h2>Dense <small></small></h2><ol></ol></section>
+  <section class="col" data-mode="hybrid"><h2>Hybrid (RRF) <small></small></h2><ol></ol></section>
+  <section class="col" data-mode="rerank"><h2>Hybrid + LambdaMART <small></small></h2><ol></ol></section>
+  <aside id="insp"><div class="empty">Search, then click a result to inspect it.</div></aside>
+</main>
+<script>
+const MODES = ["bm25","dense","hybrid","rerank"];
+const LABEL = {bm25:"BM25", dense:"Dense", hybrid:"Hybrid", rerank:"Rerank"};
+const PREV = {hybrid:"bm25", rerank:"hybrid", dense:"bm25"};
+const FEATURE_TEXT = {
+  bm25_score:"BM25 score", dense_score:"cosine similarity", bm25_rank:"rank in BM25 list",
+  dense_rank:"rank in dense list", rrf_score:"RRF score", query_coverage:"share of query terms present",
+  doc_length:"document length", query_terms:"query length (terms)"};
+let data = null, selected = null;
+
+function el(tag, attrs={}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) { if (k === "class") e.className = v; else e.setAttribute(k, v); }
+  for (const c of kids) e.append(c instanceof Node ? c : document.createTextNode(c ?? ""));
+  return e;
+}
+const f4 = x => (x === null || x === undefined) ? "—" : Number(x).toFixed(4);
+const rk = r => r === null || r === undefined ? "—" : "#" + r;
+
+function movement(mode, docId) {
+  const prev = PREV[mode]; if (!prev) return el("span");
+  const before = data.docs[docId].ranks[prev], now = data.docs[docId].ranks[mode];
+  if (before === null || before === undefined) return el("span", {class:"mv new", title:`not in ${LABEL[prev]} results`}, "new");
+  const d = before - now;
+  if (d === 0) return el("span", {class:"mv same", title:`same as ${LABEL[prev]}`}, "=");
+  return el("span", {class:"mv " + (d > 0 ? "up" : "down"), title:`${LABEL[prev]} rank #${before}`},
+            (d > 0 ? "▲" : "▼") + Math.abs(d));
+}
+
+function render() {
+  for (const m of MODES) {
+    const col = document.querySelector(`.col[data-mode=${m}]`);
+    const ol = col.querySelector("ol"); ol.replaceChildren();
+    const res = data.modes[m];
+    if (!res) { ol.append(el("div", {class:"empty"}, "No trained reranker in this index.")); continue; }
+    col.querySelector("small").textContent = res.timings_ms.total.toFixed(1) + " ms";
+    if (!res.hits.length) ol.append(el("div", {class:"empty"}, "No results."));
+    for (const h of res.hits) {
+      const li = el("li", {"data-doc": h.doc_id},
+        el("span", {class:"r"}, h.rank),
+        el("span", {}, el("div", {class:"t"}, data.docs[h.doc_id].title), el("div", {class:"id"}, h.doc_id + " · " + f4(h.score))),
+        movement(m, h.doc_id));
+      if (h.doc_id === selected) li.classList.add("sel");
+      li.onclick = () => { selected = h.doc_id; render(); inspect(h.doc_id); };
+      ol.append(li);
+    }
+  }
+}
+
+function why(doc) {
+  const r = doc.ranks, parts = [];
+  if (r.bm25 === null) parts.push("shares no analysed term with the query, so BM25 cannot retrieve it");
+  else if (r.bm25 > data.config.depth) parts.push(`is BM25 rank #${r.bm25}, outside the top-${data.config.depth} candidate pool`);
+  if (r.dense > data.config.depth) parts.push(`is dense rank #${r.dense}, outside the dense candidate pool`);
+  if (doc.rrf) {
+    const b = doc.rrf.bm25_rank, d = doc.rrf.dense_rank;
+    if (b && d) parts.push(`appears in both lists (BM25 #${b}, dense #${d}), so RRF adds two contributions`);
+    else if (b) parts.push(`appears only in the BM25 list (#${b}); RRF gets one contribution`);
+    else if (d) parts.push(`appears only in the dense list (#${d}); RRF gets one contribution`);
+  }
+  if (doc.rerank) {
+    const fs = [...doc.rerank.features].sort((a,b) => Math.abs(b.contribution) - Math.abs(a.contribution)).slice(0,2);
+    parts.push("the reranker's biggest drivers were " + fs.map(x => `${FEATURE_TEXT[x.name]} (${x.contribution >= 0 ? "+" : ""}${x.contribution.toFixed(3)})`).join(" and "));
+  }
+  return "This document " + parts.join("; ") + ".";
+}
+
+function inspect(docId) {
+  const doc = data.docs[docId], a = document.getElementById("insp");
+  a.replaceChildren(el("h3", {}, doc.title), el("div", {class:"id"}, "doc " + docId));
+  const ranks = el("table", {}, el("tr", {}, ...["", ...MODES.map(m => LABEL[m])].map(x => el("th", {}, x))),
+    el("tr", {}, el("td", {}, "rank"), ...MODES.map(m => el("td", {}, rk(doc.ranks[m])))));
+  a.append(el("h4", {}, "Rank in each mode (full corpus)"), ranks);
+  a.append(el("h4", {}, "Why"), el("div", {class:"why"}, why(doc)));
+
+  const terms = doc.bm25.terms;
+  const bt = el("table", {}, el("tr", {}, ...["term","tf","df","idf","contrib"].map(x => el("th", {}, x))));
+  const maxC = Math.max(1e-9, ...terms.map(t => t.contribution));
+  for (const t of terms) bt.append(el("tr", {}, el("td", {}, t.term), el("td", {}, t.tf), el("td", {}, t.df),
+      el("td", {}, t.idf.toFixed(2)),
+      el("td", {}, el("span", {class:"bar", style:`width:${40*t.contribution/maxC}px;background:var(--bm25)`}), " " + t.contribution.toFixed(2))));
+  a.append(el("h4", {}, `BM25 = ${doc.bm25.score.toFixed(3)} (k1=${data.config.k1}, b=${data.config.b}, dl=${doc.bm25.doc_len}, avgdl=${doc.bm25.avgdl.toFixed(0)})`), bt);
+  a.append(el("h4", {}, "Dense"), el("div", {}, `cosine(query, doc) = ${doc.dense_score.toFixed(4)}`));
+  if (doc.rrf) a.append(el("h4", {}, `RRF (k=${doc.rrf.k}, depth=${doc.rrf.depth})`),
+      el("div", {}, `1/(k+${doc.rrf.bm25_rank ?? "∞"}) + 1/(k+${doc.rrf.dense_rank ?? "∞"}) = ${f4(doc.rrf.bm25_part)} + ${f4(doc.rrf.dense_part)} = ${f4(doc.rrf.score)}`));
+  else a.append(el("h4", {}, "RRF"), el("div", {}, "Not in either top-" + data.config.depth + " candidate list."));
+  if (doc.rerank) {
+    const t = el("table", {}, el("tr", {}, ...["feature","value","SHAP"].map(x => el("th", {}, x))));
+    const maxS = Math.max(1e-9, ...doc.rerank.features.map(f => Math.abs(f.contribution)));
+    for (const f of [...doc.rerank.features].sort((x,y) => Math.abs(y.contribution) - Math.abs(x.contribution)))
+      t.append(el("tr", {}, el("td", {}, FEATURE_TEXT[f.name]), el("td", {}, Number(f.value).toFixed(3)),
+        el("td", {}, el("span", {class:"bar", style:`width:${40*Math.abs(f.contribution)/maxS}px;background:${f.contribution>=0?"var(--rerank)":"#b91c1c"}`}), " " + (f.contribution>=0?"+":"") + f.contribution.toFixed(3))));
+    a.append(el("h4", {}, `Reranker score ${doc.rerank.score.toFixed(3)} = bias ${doc.rerank.bias.toFixed(3)} + contributions`), t);
+  }
+  a.append(el("h4", {}, "Abstract"), el("div", {class:"abstract"}, doc.text + (doc.text.length >= 700 ? "…" : "")));
+}
+
+async function run(q) {
+  document.getElementById("q").value = q;
+  const r = await fetch("/api/search?k=10&q=" + encodeURIComponent(q));
+  data = await r.json(); selected = null; render();
+  document.getElementById("insp").replaceChildren(el("div", {class:"empty"},
+    `Analysed query terms: ${data.analysed_terms.join(", ") || "(none)"}. Click a result to inspect it.`));
+}
+document.getElementById("f").onsubmit = e => { e.preventDefault(); const q = document.getElementById("q").value.trim(); if (q) run(q); };
+fetch("/api/examples").then(r => r.json()).then(ex => {
+  const box = document.getElementById("ex");
+  for (const x of ex) { const b = el("button", {type:"button"}, x.label + " ", el("span", {}, "›"));
+    b.onclick = () => { document.getElementById("note").textContent = x.note; run(x.query); }; box.append(b); }
+});
+</script>
+</body>
+</html>

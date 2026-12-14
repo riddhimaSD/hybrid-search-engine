@@ -198,11 +198,18 @@ class ScannConfig:
     dims_per_block: int = 2
     anisotropic_quantization_threshold: float = 0.2
     reorder: int = 200
+    # Asymmetric hashing trains 16 centroids per block and partitioning needs
+    # several points per leaf; below this size ScaNN is run with its
+    # brute-force scorer instead. ``mode`` records which one was used.
+    min_docs_for_tree_ah: int = 1000
+    mode: str = "tree_ah"
 
     def resolved(self, n: int) -> ScannConfig:
         """Clamp to corpus size so tiny corpora still build."""
         leaves = max(1, min(self.num_leaves, n))
         return ScannConfig(
+            mode="tree_ah" if n >= self.min_docs_for_tree_ah else "brute_force",
+            min_docs_for_tree_ah=self.min_docs_for_tree_ah,
             num_leaves=leaves,
             num_leaves_to_search=max(1, min(self.num_leaves_to_search, leaves)),
             training_sample_size=min(self.training_sample_size, n),
@@ -228,8 +235,11 @@ class ScannSearcher:
         if n == 0:
             raise ValueError("cannot build a ScaNN index over an empty corpus")
         cfg = config.resolved(n)
+        base = scann.scann_ops_pybind.builder(store.embeddings, 10, "dot_product")
+        if cfg.mode == "brute_force":
+            return cls(store, base.score_brute_force().build(), cfg)
         builder = (
-            scann.scann_ops_pybind.builder(store.embeddings, 10, "dot_product")
+            base
             .tree(
                 num_leaves=cfg.num_leaves,
                 num_leaves_to_search=cfg.num_leaves_to_search,
