@@ -1,0 +1,4 @@
+................s................                                        [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_dense.py:63: ScaNN installed; tested in test_scann.py
+32 passed, 1 skipped in 1.23s

@@ -1,0 +1,78 @@
+{
+  "description": "SYNTHETIC vectors (jittered real SciFact doc embeddings); vector search only; real SciFact test queries",
+  "sigma": 0.05,
+  "seed": 13,
+  "k": 10,
+  "rows": [
+    {
+      "num_vectors": 100000,
+      "dim": 384,
+      "queries": 300,
+      "scann_config": {
+        "num_leaves": 316,
+        "num_leaves_to_search": 15,
+        "training_sample_size": 100000,
+        "dims_per_block": 2,
+        "anisotropic_quantization_threshold": 0.2,
+        "reorder": 100,
+        "min_docs_for_tree_ah": 1000,
+        "mode": "tree_ah"
+      },
+      "scann_build_seconds": 16.372868368000013,
+      "exact_ms": {
+        "p50": 4.181040999981178,
+        "p95": 4.358969549997482
+      },
+      "scann_ms": {
+        "p50": 0.17268750008270217,
+        "p95": 0.1945410499558875
+      },
+      "neighbor_recall@10": 0.9103333333333334,
+      "speedup_p50": 24.211601870308076
+    },
+    {
+      "num_vectors": 1000000,
+      "dim": 384,
+      "queries": 300,
+      "scann_config": {
+        "num_leaves": 1000,
+        "num_leaves_to_search": 50,
+        "training_sample_size": 250000,
+        "dims_per_block": 2,
+        "anisotropic_quantization_threshold": 0.2,
+        "reorder": 100,
+        "min_docs_for_tree_ah": 1000,
+        "mode": "tree_ah"
+      },
+      "scann_build_seconds": 71.14144326299993,
+      "exact_ms": {
+        "p50": 42.66762099996413,
+        "p95": 64.21436074996338
+      },
+      "scann_ms": {
+        "p50": 0.585339999986445,
+        "p95": 0.6818000499720256
+      },
+      "neighbor_recall@10": 0.9670000000000001,
+      "speedup_p50": 72.89373868341853
+    }
+  ],
+  "environment": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "logical_cpus": 2,
+    "ram_gb": 7.7,
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "python": "3.13.18",
+    "packages": {
+      "numpy": "2.5.5",
+      "torch": "2.15.0+cpu",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "lightgbm": "4.7.0",
+      "scann": "1.4.2"
+    },
+    "torch_threads": null,
+    "git_commit": "0e1576e446e401ff8a750284b3ada89403b1821a",
+    "github_actions_runner": "GitHub Actions 1000000015"
+  }
+}

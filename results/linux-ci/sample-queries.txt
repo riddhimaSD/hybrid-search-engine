@@ -1,0 +1,24 @@
+query: 'vitamin D deficiency increases fracture risk'   mode: bm25   total: 0.4 ms
+  1. [275294]  29.7103  Environmental factors that influence the cutaneous production of vitamin D
+  2. [9555784]  25.2375  Vitamin d deficiency in postmenopausal women - biological correlates.
+  3. [23267371]  25.0197  Vitamin D: The "sunshine" vitamin.
+  4. [4462079]  23.6741  Estimation of optimal serum concentrations of 25-hydroxyvitamin D for multiple h
+  5. [30720103]  22.4555  Vitamin D status: measurement, interpretation, and clinical application.
+query: 'vitamin D deficiency increases fracture risk'   mode: dense (scann)   total: 34.8 ms
+  1. [9555784]   0.6921  Vitamin d deficiency in postmenopausal women - biological correlates.
+  2. [4462079]   0.6616  Estimation of optimal serum concentrations of 25-hydroxyvitamin D for multiple h
+  3. [21553394]   0.6543  Vitamin D and obesity: current perspectives and future directions.
+  4. [30720103]   0.6379  Vitamin D status: measurement, interpretation, and clinical application.
+  5. [23267371]   0.6071  Vitamin D: The "sunshine" vitamin.
+query: 'vitamin D deficiency increases fracture risk'   mode: hybrid (scann)   total: 40.9 ms
+  1. [9555784]   0.4500  Vitamin d deficiency in postmenopausal women - biological correlates.  (bm25#2, dense#1)
+  2. [4462079]   0.3429  Estimation of optimal serum concentrations of 25-hydroxyvitamin D for multiple h  (bm25#4, dense#2)
+  3. [23267371]   0.2917  Vitamin D: The "sunshine" vitamin.  (bm25#3, dense#5)
+  4. [275294]   0.2738  Environmental factors that influence the cutaneous production of vitamin D  (bm25#1, dense#39)
+  5. [30720103]   0.2679  Vitamin D status: measurement, interpretation, and clinical application.  (bm25#5, dense#4)
+query: 'vitamin D deficiency increases fracture risk'   mode: rerank (scann)   total: 33.5 ms
+  1. [9555784]   1.8216  Vitamin d deficiency in postmenopausal women - biological correlates.  (bm25#2, dense#1)
+  2. [4462079]   1.6355  Estimation of optimal serum concentrations of 25-hydroxyvitamin D for multiple h  (bm25#4, dense#2)
+  3. [275294]   1.3484  Environmental factors that influence the cutaneous production of vitamin D  (bm25#1, dense#39)
+  4. [30720103]   0.6538  Vitamin D status: measurement, interpretation, and clinical application.  (bm25#5, dense#4)
+  5. [11246427]   0.4887  Effect of alendronate on risk of fracture in women with low bone density but wit  (bm25#9, dense#18)

@@ -1,0 +1,8 @@
+{
+  "dataset": "BEIR SciFact",
+  "url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip",
+  "md5": "5f7d1de60b170fc8027bb7898e2efca1",
+  "sha256": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
+  "license": "CC BY-NC 2.0 (SciFact); see https://github.com/allenai/scifact",
+  "citation": "Wadden et al., 'Fact or Fiction: Verifying Scientific Claims', EMNLP 2020; Thakur et al., 'BEIR', NeurIPS 2021 Datasets and Benchmarks"
+}

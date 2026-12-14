@@ -1,0 +1,7 @@
+4981517	indexes/scifact/bm25
+923	indexes/scifact/build_report.json
+479	indexes/scifact/config.json
+7961582	indexes/scifact/dense
+8023638	indexes/scifact/docstore.jsonl
+315737	indexes/scifact/reranker
+9219825	indexes/scifact/scann

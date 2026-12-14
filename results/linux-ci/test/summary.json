@@ -1,0 +1,725 @@
+{
+  "split": "test",
+  "num_queries": 300,
+  "k": 10,
+  "warmup_queries": 20,
+  "warmup_source": "val split",
+  "num_docs": 5183,
+  "search_config": {
+    "bm25_k1": 1.2,
+    "bm25_b": 0.5,
+    "rrf_k": 3,
+    "depth": 100,
+    "encoder": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "scann": {
+      "num_leaves": 64,
+      "num_leaves_to_search": 16,
+      "training_sample_size": 100000,
+      "dims_per_block": 2,
+      "anisotropic_quantization_threshold": 0.2,
+      "reorder": 200,
+      "min_docs_for_tree_ah": 1000,
+      "mode": "tree_ah"
+    },
+    "tuned_on": "scifact-train (647 queries), backend=exact"
+  },
+  "systems": {
+    "bm25": {
+      "mode": "bm25",
+      "backend": null,
+      "ndcg@10": 0.6637564314754791,
+      "recall@10": 0.7834444444444444,
+      "latency_ms": {
+        "p50": 0.21398500001623688,
+        "p95": 0.37423919997650046,
+        "mean": 0.22526066666766079,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "bm25": 0.2166227666649926,
+        "total": 0.223549689999345
+      }
+    },
+    "dense-exact": {
+      "mode": "dense",
+      "backend": "exact",
+      "ndcg@10": 0.6450816521455774,
+      "recall@10": 0.7833333333333333,
+      "latency_ms": {
+        "p50": 13.550125000051594,
+        "p95": 18.538504150018298,
+        "mean": 14.068202096668378,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "encode": 13.636316240002012,
+        "dense_search": 0.38850137999929757,
+        "total": 14.05569405667317
+      }
+    },
+    "dense-scann": {
+      "mode": "dense",
+      "backend": "scann",
+      "ndcg@10": 0.6166535061145125,
+      "recall@10": 0.74,
+      "latency_ms": {
+        "p50": 11.716304999936256,
+        "p95": 16.734217200018975,
+        "mean": 12.19078495666622,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "encode": 11.973777040000945,
+        "dense_search": 0.18177619333566022,
+        "total": 12.179697286668821
+      }
+    },
+    "hybrid-exact": {
+      "mode": "hybrid",
+      "backend": "exact",
+      "ndcg@10": 0.7103043502680667,
+      "recall@10": 0.841,
+      "latency_ms": {
+        "p50": 14.41983449996087,
+        "p95": 19.92130274995816,
+        "mean": 14.984659406667333,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "bm25": 0.4603537300007095,
+        "encode": 13.437754033333249,
+        "dense_search": 0.4008409333308312,
+        "fusion": 0.6037038599996928,
+        "total": 14.97159894332905
+      }
+    },
+    "hybrid-scann": {
+      "mode": "hybrid",
+      "backend": "scann",
+      "ndcg@10": 0.6986822060218407,
+      "recall@10": 0.8443333333333333,
+      "latency_ms": {
+        "p50": 12.417883000011898,
+        "p95": 17.416662150048978,
+        "mean": 12.916045529999565,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "bm25": 0.37875342666666256,
+        "encode": 11.756610943334257,
+        "dense_search": 0.2084030466699005,
+        "fusion": 0.5044797299990478,
+        "total": 12.90433977333123
+      }
+    },
+    "rerank-exact": {
+      "mode": "rerank",
+      "backend": "exact",
+      "ndcg@10": 0.7411324826181546,
+      "recall@10": 0.8765555555555556,
+      "latency_ms": {
+        "p50": 15.748744999996234,
+        "p95": 21.36872609999614,
+        "mean": 16.22941864999954,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "bm25": 0.4673458333320468,
+        "encode": 13.699854073332366,
+        "dense_search": 0.38021435333272774,
+        "fusion": 0.6068545633343092,
+        "rerank": 0.9782553700013826,
+        "total": 16.215040563337197
+      }
+    },
+    "rerank-scann": {
+      "mode": "rerank",
+      "backend": "scann",
+      "ndcg@10": 0.7388831847049592,
+      "recall@10": 0.8815555555555556,
+      "latency_ms": {
+        "p50": 13.402330000019447,
+        "p95": 18.444629350005926,
+        "mean": 13.868200913332961,
+        "timed_queries": 300
+      },
+      "stage_ms_mean": {
+        "bm25": 0.38045306333363743,
+        "encode": 11.868322856665449,
+        "dense_search": 0.21053015666780084,
+        "fusion": 0.515068029996352,
+        "rerank": 0.8134374599971276,
+        "total": 13.855216720004742
+      }
+    }
+  },
+  "vs_baseline": {
+    "dense-exact": {
+      "mean_delta": -0.01867477932990162,
+      "ci95": [
+        -0.055561530460091886,
+        0.019039075108306543
+      ],
+      "p_delta_le_0": 0.8391
+    },
+    "dense-scann": {
+      "mean_delta": -0.04710292536096678,
+      "ci95": [
+        -0.08938455313821901,
+        -0.0047773982983559
+      ],
+      "p_delta_le_0": 0.9849
+    },
+    "hybrid-exact": {
+      "mean_delta": 0.046547918792587475,
+      "ci95": [
+        0.02437646621421136,
+        0.07010424704113855
+      ],
+      "p_delta_le_0": 0.0
+    },
+    "hybrid-scann": {
+      "mean_delta": 0.034925774546361525,
+      "ci95": [
+        0.01115971168257948,
+        0.06012587647762952
+      ],
+      "p_delta_le_0": 0.0015
+    },
+    "rerank-exact": {
+      "mean_delta": 0.07737605114267546,
+      "ci95": [
+        0.053211571327479064,
+        0.10322610153770581
+      ],
+      "p_delta_le_0": 0.0
+    },
+    "rerank-scann": {
+      "mean_delta": 0.07512675322948004,
+      "ci95": [
+        0.04987427787860173,
+        0.10156243438026284
+      ],
+      "p_delta_le_0": 0.0
+    }
+  },
+  "per_query_deltas": {
+    "bm25->hybrid-exact": {
+      "improved": 66,
+      "worse": 34,
+      "unchanged": 200,
+      "top_gains": [
+        {
+          "qid": "72",
+          "query": "Activator-inhibitor pairs are provided dorsally by Admpchordin.",
+          "delta": 1.0,
+          "bm25": 0.0,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "1279",
+          "query": "The treatment of cancer patients with co-IR blockade precipitates adverse autoimmune events.",
+          "delta": 1.0,
+          "bm25": 0.0,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "1278",
+          "query": "The treatment of cancer patients with co-IR blockade does not cause any adverse autoimmune events.",
+          "delta": 1.0,
+          "bm25": 0.0,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "1140",
+          "query": "Taking 400mg of \u03b1-tocopheryl acetate helps to prevent prostate cancer.",
+          "delta": 0.6845351232142712,
+          "bm25": 0.31546487678572877,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "514",
+          "query": "High dietary calcium intakes are unnecessary for prevention of secondary hyperparathyroidism in subjects with 25(OH)D levels above 75 nmol/liter.",
+          "delta": 0.6437928128919779,
+          "bm25": 0.3562071871080222,
+          "hybrid-exact": 1.0
+        }
+      ],
+      "top_losses": [
+        {
+          "qid": "1024",
+          "query": "Recurrent mutations occur frequently within CTCF anchor sites adjacent to oncogenes.",
+          "delta": -0.5,
+          "bm25": 1.0,
+          "hybrid-exact": 0.5
+        },
+        {
+          "qid": "1363",
+          "query": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "delta": -0.5,
+          "bm25": 1.0,
+          "hybrid-exact": 0.5
+        },
+        {
+          "qid": "48",
+          "query": "A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+          "delta": -0.5,
+          "bm25": 1.0,
+          "hybrid-exact": 0.5
+        },
+        {
+          "qid": "1107",
+          "query": "Subcutaneous fat depots undergo extensive browning processes after cold exposure.",
+          "delta": -0.36907024642854247,
+          "bm25": 1.0,
+          "hybrid-exact": 0.6309297535714575
+        },
+        {
+          "qid": "118",
+          "query": "Antibiotic induced alterations in the gut microbiome reduce resistance against Clostridium difficile",
+          "delta": -0.36907024642854247,
+          "bm25": 1.0,
+          "hybrid-exact": 0.6309297535714575
+        }
+      ]
+    },
+    "bm25->hybrid-scann": {
+      "improved": 67,
+      "worse": 43,
+      "unchanged": 190,
+      "top_gains": [
+        {
+          "qid": "72",
+          "query": "Activator-inhibitor pairs are provided dorsally by Admpchordin.",
+          "delta": 1.0,
+          "bm25": 0.0,
+          "hybrid-scann": 1.0
+        },
+        {
+          "qid": "1279",
+          "query": "The treatment of cancer patients with co-IR blockade precipitates adverse autoimmune events.",
+          "delta": 1.0,
+          "bm25": 0.0,
+          "hybrid-scann": 1.0
+        },
+        {
+          "qid": "1278",
+          "query": "The treatment of cancer patients with co-IR blockade does not cause any adverse autoimmune events.",
+          "delta": 1.0,
+          "bm25": 0.0,
+          "hybrid-scann": 1.0
+        },
+        {
+          "qid": "1140",
+          "query": "Taking 400mg of \u03b1-tocopheryl acetate helps to prevent prostate cancer.",
+          "delta": 0.6845351232142712,
+          "bm25": 0.31546487678572877,
+          "hybrid-scann": 1.0
+        },
+        {
+          "qid": "514",
+          "query": "High dietary calcium intakes are unnecessary for prevention of secondary hyperparathyroidism in subjects with 25(OH)D levels above 75 nmol/liter.",
+          "delta": 0.6437928128919779,
+          "bm25": 0.3562071871080222,
+          "hybrid-scann": 1.0
+        }
+      ],
+      "top_losses": [
+        {
+          "qid": "823",
+          "query": "N348I mutations cause resistance to zidovudine (AZT).",
+          "delta": -0.6131471927654584,
+          "bm25": 1.0,
+          "hybrid-scann": 0.38685280723454163
+        },
+        {
+          "qid": "839",
+          "query": "Nanoparticles can be targeted against specific cell types by incorporating aptamers into lipid nanoparticles.",
+          "delta": -0.5693234419266069,
+          "bm25": 1.0,
+          "hybrid-scann": 0.43067655807339306
+        },
+        {
+          "qid": "1024",
+          "query": "Recurrent mutations occur frequently within CTCF anchor sites adjacent to oncogenes.",
+          "delta": -0.5,
+          "bm25": 1.0,
+          "hybrid-scann": 0.5
+        },
+        {
+          "qid": "233",
+          "query": "Cell autonomous sex determination in somatic cells does not occur in Galliformes.",
+          "delta": -0.5,
+          "bm25": 1.0,
+          "hybrid-scann": 0.5
+        },
+        {
+          "qid": "48",
+          "query": "A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+          "delta": -0.5,
+          "bm25": 1.0,
+          "hybrid-scann": 0.5
+        }
+      ]
+    },
+    "dense-exact->hybrid-exact": {
+      "improved": 73,
+      "worse": 38,
+      "unchanged": 189,
+      "top_gains": [
+        {
+          "qid": "660",
+          "query": "Ivermectin is used to treat onchocerciasis.",
+          "delta": 1.0,
+          "dense-exact": 0.0,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "644",
+          "query": "Insulin increases risk of severe kidney failure.",
+          "delta": 1.0,
+          "dense-exact": 0.0,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "294",
+          "query": "Crossover hot spots are not found within gene promoters in Saccharomyces cerevisiae.",
+          "delta": 1.0,
+          "dense-exact": 0.0,
+          "hybrid-exact": 1.0
+        },
+        {
+          "qid": "70",
+          "query": "Activation of PPM1D suppresses p53 function.",
+          "delta": 0.9197207891481876,
+          "dense-exact": 0.0,
+          "hybrid-exact": 0.9197207891481876
+        },
+        {
+          "qid": "1337",
+          "query": "Ubiquitin ligase UBC13 generates a K63-linked polyubiquitin moiety at PCNA K164.",
+          "delta": 0.7109351736821121,
+          "dense-exact": 0.2890648263178879,
+          "hybrid-exact": 1.0
+        }
+      ],
+      "top_losses": [
+        {
+          "qid": "1382",
+          "query": "aPKCz causes tumour enhancement by affecting glutamine metabolism.",
+          "delta": -0.5,
+          "dense-exact": 1.0,
+          "hybrid-exact": 0.5
+        },
+        {
+          "qid": "1088",
+          "query": "Silencing of Bcl2 is important for the maintenance and progression of tumors.",
+          "delta": -0.36907024642854247,
+          "dense-exact": 1.0,
+          "hybrid-exact": 0.6309297535714575
+        },
+        {
+          "qid": "1194",
+          "query": "The arm density of TatAd complexes is due to structural rearrangements within Class1 TatAd complexes such as the 'charge zipper mechanism'.",
+          "delta": -0.36907024642854247,
+          "dense-exact": 1.0,
+          "hybrid-exact": 0.6309297535714575
+        },
+        {
+          "qid": "1319",
+          "query": "Transplanted human glial cells can differentiate within the host animal.",
+          "delta": -0.36907024642854247,
+          "dense-exact": 1.0,
+          "hybrid-exact": 0.6309297535714575
+        },
+        {
+          "qid": "183",
+          "query": "Bone marrow cells contribute to adult macrophage compartments.",
+          "delta": -0.36907024642854247,
+          "dense-exact": 1.0,
+          "hybrid-exact": 0.6309297535714575
+        }
+      ]
+    },
+    "hybrid-scann->rerank-scann": {
+      "improved": 67,
+      "worse": 31,
+      "unchanged": 202,
+      "top_gains": [
+        {
+          "qid": "768",
+          "query": "Mercaptopurine is anabolized into the inactive methylmercaptopurine by thiopurine methyltrasnferase (TPMT).",
+          "delta": 0.6437928128919779,
+          "hybrid-scann": 0.3562071871080222,
+          "rerank-scann": 1.0
+        },
+        {
+          "qid": "823",
+          "query": "N348I mutations cause resistance to zidovudine (AZT).",
+          "delta": 0.6131471927654584,
+          "hybrid-scann": 0.38685280723454163,
+          "rerank-scann": 1.0
+        },
+        {
+          "qid": "198",
+          "query": "CCL19 is absent within dLNs.",
+          "delta": 0.6131471927654584,
+          "hybrid-scann": 0.38685280723454163,
+          "rerank-scann": 1.0
+        },
+        {
+          "qid": "577",
+          "query": "In mice, P. chabaudi parasites are able to proliferate faster early in infection when inoculated at lower numbers than when inoculated at high numbers.",
+          "delta": 0.5,
+          "hybrid-scann": 0.0,
+          "rerank-scann": 0.5
+        },
+        {
+          "qid": "233",
+          "query": "Cell autonomous sex determination in somatic cells does not occur in Galliformes.",
+          "delta": 0.5,
+          "hybrid-scann": 0.5,
+          "rerank-scann": 1.0
+        }
+      ],
+      "top_losses": [
+        {
+          "qid": "75",
+          "query": "Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB.",
+          "delta": -0.5693234419266069,
+          "hybrid-scann": 1.0,
+          "rerank-scann": 0.43067655807339306
+        },
+        {
+          "qid": "238",
+          "query": "Cells undergoing methionine restriction may activate miRNAs.",
+          "delta": -0.43067655807339306,
+          "hybrid-scann": 0.43067655807339306,
+          "rerank-scann": 0.0
+        },
+        {
+          "qid": "100",
+          "query": "All hematopoietic stem cells segregate their chromosomes randomly.",
+          "delta": -0.36907024642854247,
+          "hybrid-scann": 1.0,
+          "rerank-scann": 0.6309297535714575
+        },
+        {
+          "qid": "232",
+          "query": "Cataract and trachoma are the primary cause of blindness in Southern Sudan.",
+          "delta": -0.36907024642854247,
+          "hybrid-scann": 1.0,
+          "rerank-scann": 0.6309297535714575
+        },
+        {
+          "qid": "269",
+          "query": "Cold exposure reduces BAT recruitment.",
+          "delta": -0.36907024642854247,
+          "hybrid-scann": 1.0,
+          "rerank-scann": 0.6309297535714575
+        }
+      ]
+    },
+    "hybrid-exact->rerank-exact": {
+      "improved": 61,
+      "worse": 28,
+      "unchanged": 211,
+      "top_gains": [
+        {
+          "qid": "198",
+          "query": "CCL19 is absent within dLNs.",
+          "delta": 0.5693234419266069,
+          "hybrid-exact": 0.43067655807339306,
+          "rerank-exact": 1.0
+        },
+        {
+          "qid": "577",
+          "query": "In mice, P. chabaudi parasites are able to proliferate faster early in infection when inoculated at lower numbers than when inoculated at high numbers.",
+          "delta": 0.5,
+          "hybrid-exact": 0.0,
+          "rerank-exact": 0.5
+        },
+        {
+          "qid": "1382",
+          "query": "aPKCz causes tumour enhancement by affecting glutamine metabolism.",
+          "delta": 0.5,
+          "hybrid-exact": 0.5,
+          "rerank-exact": 1.0
+        },
+        {
+          "qid": "1024",
+          "query": "Recurrent mutations occur frequently within CTCF anchor sites adjacent to oncogenes.",
+          "delta": 0.5,
+          "hybrid-exact": 0.5,
+          "rerank-exact": 1.0
+        },
+        {
+          "qid": "831",
+          "query": "NF2 (Merlin) prevents phosphorylation and subsequent cytoplasmic sequestration of YAP in Drosophila.",
+          "delta": 0.38685280723454163,
+          "hybrid-exact": 0.0,
+          "rerank-exact": 0.38685280723454163
+        }
+      ],
+      "top_losses": [
+        {
+          "qid": "75",
+          "query": "Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB.",
+          "delta": -0.5693234419266069,
+          "hybrid-exact": 1.0,
+          "rerank-exact": 0.43067655807339306
+        },
+        {
+          "qid": "238",
+          "query": "Cells undergoing methionine restriction may activate miRNAs.",
+          "delta": -0.43067655807339306,
+          "hybrid-exact": 0.43067655807339306,
+          "rerank-exact": 0.0
+        },
+        {
+          "qid": "100",
+          "query": "All hematopoietic stem cells segregate their chromosomes randomly.",
+          "delta": -0.36907024642854247,
+          "hybrid-exact": 1.0,
+          "rerank-exact": 0.6309297535714575
+        },
+        {
+          "qid": "1187",
+          "query": "The YAP1 and TEAD complex tanslocates into the nucleus where it interacts with transcription factors and DNA-binding proteins that modulate target gene transcription.",
+          "delta": -0.36907024642854247,
+          "hybrid-exact": 1.0,
+          "rerank-exact": 0.6309297535714575
+        },
+        {
+          "qid": "232",
+          "query": "Cataract and trachoma are the primary cause of blindness in Southern Sudan.",
+          "delta": -0.36907024642854247,
+          "hybrid-exact": 1.0,
+          "rerank-exact": 0.6309297535714575
+        }
+      ]
+    }
+  },
+  "ann_vs_exact": {
+    "queries": 300,
+    "depth": 100,
+    "neighbor_recall@10": 0.9323333333333335,
+    "neighbor_recall@100": 0.8867333333333333,
+    "vector_search_ms": {
+      "exact": {
+        "p50": 0.12575149997928747,
+        "p95": 0.14077600008590707
+      },
+      "scann": {
+        "p50": 0.07003150000173264,
+        "p95": 0.08282855001766622
+      }
+    },
+    "scann_config": {
+      "num_leaves": 64,
+      "num_leaves_to_search": 16,
+      "training_sample_size": 5183,
+      "dims_per_block": 2,
+      "anisotropic_quantization_threshold": 0.2,
+      "reorder": 200,
+      "min_docs_for_tree_ah": 1000,
+      "mode": "tree_ah"
+    }
+  },
+  "index": {
+    "num_docs": 5183,
+    "hybridsearch_version": "0.1.0",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "components": {
+      "bm25": {
+        "build_seconds": 0.9860819719999654,
+        "bytes": 4981517,
+        "num_terms": 32199,
+        "num_postings": 533552
+      },
+      "dense": {
+        "build_seconds": 412.75673213100004,
+        "bytes": 7961582,
+        "encoder": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "dim": 384,
+        "batch_size": 64,
+        "torch_threads": 1
+      },
+      "scann": {
+        "build_seconds": 0.8018167239999912,
+        "bytes": 9219825,
+        "config": {
+          "num_leaves": 64,
+          "num_leaves_to_search": 16,
+          "training_sample_size": 5183,
+          "dims_per_block": 2,
+          "anisotropic_quantization_threshold": 0.2,
+          "reorder": 200,
+          "min_docs_for_tree_ah": 1000,
+          "mode": "tree_ah"
+        }
+      }
+    },
+    "sizes_now": {
+      "bm25": 4981517,
+      "dense": 7961582,
+      "scann": 9219825,
+      "reranker": 315737
+    }
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "logical_cpus": 2,
+    "ram_gb": 7.7,
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "python": "3.13.18",
+    "packages": {
+      "numpy": "2.5.5",
+      "torch": "2.15.0+cpu",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "lightgbm": "4.7.0",
+      "scann": "1.4.2"
+    },
+    "torch_threads": 1,
+    "git_commit": "0e1576e446e401ff8a750284b3ada89403b1821a",
+    "github_actions_runner": "GitHub Actions 1000000015"
+  },
+  "reranker": {
+    "trained_with_backend": "exact",
+    "training": {
+      "best_iteration": 172,
+      "train_ndcg@10_at_best": 0.865193872258231,
+      "val_ndcg@10_at_best": 0.8093296297186392,
+      "gain_importance": {
+        "bm25_score": 2269.704,
+        "dense_score": 2439.492,
+        "bm25_rank": 1564.263,
+        "dense_rank": 1140.163,
+        "rrf_score": 83847.509,
+        "query_coverage": 1035.07,
+        "doc_length": 3149.536,
+        "query_terms": 374.289
+      },
+      "params": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          10
+        ],
+        "num_leaves": 15,
+        "learning_rate": 0.05,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 1.0,
+        "lambda_l2": 1.0,
+        "seed": 13,
+        "deterministic": true,
+        "force_row_wise": true,
+        "num_threads": 1,
+        "verbosity": -1,
+        "num_boost_round": 500,
+        "early_stopping_rounds": 50
+      }
+    }
+  }
+}
