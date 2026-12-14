@@ -1,0 +1,69 @@
+name: SciFact benchmark (Linux, with ScaNN)
+
+# Manual only: downloads BEIR SciFact (~2.7 MB) and all-MiniLM-L6-v2 (~90 MB)
+# on a clean runner, builds every index from scratch, and benchmarks all
+# retrieval modes on the official test queries. Results are uploaded as an
+# artifact; nothing large is committed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ann_sizes:
+        description: "Synthetic ANN scaling sizes (comma-separated, empty to skip)"
+        default: "100000,1000000"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash  # -eo pipefail, so `cmd | tee` still fails the step
+    timeout-minutes: 90
+    env:
+      OUT: results/linux-ci
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned dependencies (CPU torch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt -r requirements-scann.txt -r requirements-test.txt
+          pip install -e . --no-deps
+          mkdir -p "$OUT"
+          pip freeze > "$OUT/pip-freeze.txt"
+      - name: Unit tests (including ScaNN)
+        run: pytest -rs | tee "$OUT/pytest.txt"
+      - name: Download SciFact
+        run: hybridsearch download-scifact --data-dir data && cp data/scifact/PROVENANCE.json "$OUT/"
+      - name: Build BM25 + dense + ScaNN indexes
+        run: hybridsearch build --corpus data/scifact/corpus.jsonl --index-dir indexes/scifact --encoder minilm --scann | tee "$OUT/build.json"
+      - name: Tune on train queries (exact dense)
+        run: hybridsearch tune --index-dir indexes/scifact --dataset-dir data/scifact --backend exact --out "$OUT/tuning.json"
+      - name: Train reranker (train split, early stop on val)
+        run: hybridsearch train-reranker --index-dir indexes/scifact --dataset-dir data/scifact --backend exact --out "$OUT/reranker.json"
+      - name: Sample queries
+        run: |
+          for m in bm25 dense hybrid rerank; do
+            hybridsearch query "vitamin D deficiency increases fracture risk" --index-dir indexes/scifact --mode $m --backend scann -k 5
+          done | tee "$OUT/sample-queries.txt"
+      - name: Benchmark on official test queries
+        run: |
+          hybridsearch evaluate --index-dir indexes/scifact --dataset-dir data/scifact --split test \
+            --systems bm25,dense-exact,dense-scann,hybrid-exact,hybrid-scann,rerank-exact,rerank-scann \
+            --out-dir "$OUT/test" --warmup 20
+      - name: ANN scaling (synthetic vectors, vector search only)
+        if: inputs.ann_sizes != ''
+        run: python scripts/ann_scaling.py --index-dir indexes/scifact --dataset-dir data/scifact --sizes "${{ inputs.ann_sizes }}" --out "$OUT/ann_scaling.json"
+      - name: Index sizes
+        run: du -sb indexes/scifact/* | tee "$OUT/index-sizes.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: results/linux-ci
