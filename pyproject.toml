@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hybridsearch"
+version = "0.1.0"
+description = "Hybrid passage search: from-scratch BM25 inverted index, dense retrieval (exact + ScaNN), RRF fusion and a LambdaMART reranker, benchmarked on BEIR SciFact."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy>=2.0,<3"]
+
+[project.optional-dependencies]
+# Pinned versions for reproducibility live in requirements*.txt.
+dense = ["sentence-transformers"]
+rerank = ["lightgbm"]
+scann = ["scann; sys_platform == 'linux'"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+hybridsearch = "hybridsearch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hybridsearch = ["demo/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
