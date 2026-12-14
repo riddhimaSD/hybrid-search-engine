@@ -1,0 +1,3 @@
+# ScaNN approximate nearest neighbours. Linux x86_64/aarch64 wheels only
+# (native Windows/macOS are not supported -- use Linux, WSL2 or CI).
+scann==1.4.2; sys_platform == "linux"

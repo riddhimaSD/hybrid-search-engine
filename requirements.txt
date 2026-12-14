@@ -1,0 +1,14 @@
+# Full runtime (indexing, dense retrieval, reranking, benchmark). Pinned.
+# Linux: install the CPU torch wheel first to avoid pulling CUDA:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.27.1
+tokenizers==0.23.3
+huggingface_hub==2.7.0
+safetensors==0.8.0
+scikit-learn==1.10.0
+scipy==1.18.1
+lightgbm==4.7.0
+truststore==0.10.5
